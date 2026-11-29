@@ -1,4 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
+import { defineBddConfig } from 'playwright-bdd';
+
+const bddTestDir = defineBddConfig({
+  features: 'features/**/*.feature',
+  steps: ['features/steps/**/*.ts', 'fixtures/fixtures.ts'],
+  importTestFrom: 'fixtures/fixtures.ts',     // ← NEW: "my test lives here"
+});
 
 /**
  * Read environment variables from file.
@@ -30,7 +37,9 @@ export default defineConfig({
     testIdAttribute: 'data-test',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    // video: 'retain-on-failure',
+    trace: 'retain-on-failure',
   },
 
   /* Configure projects for major browsers */
@@ -47,6 +56,16 @@ export default defineConfig({
       storageState: 'playwright/.auth/user.json',   // NEW
     },
     dependencies: ['setup'],                         // NEW (outside `use`!)
+  },
+  {
+    name: 'bdd',
+    testDir: bddTestDir,          // run the GENERATED tests, not ./tests
+    use: {
+      ...devices['Desktop Chrome'],
+      headless: !!process.env.CI,
+      storageState: 'playwright/.auth/user.json',   // start logged in
+        },
+    dependencies: ['setup'],      // log in first, same as chromium
   },
 
   // firefox, webkit: the same two additions
